@@ -17,15 +17,15 @@ def status():
 		"total_points": 0,
 	}
 	if frappe.session.user != "Guest":
+		total_points = frappe.get_all(
+		"CTF Candidate Stage",
+		filters={"parent": current_ctf_candidate(), "correct": 1},
+		fields=["sum(points) as total_points"]
+	)
 		data["logged_in"] = True
 		data["full_name"] = frappe.get_value("User", frappe.session.user, "full_name")
 		data["setup_completed"] = is_setup_completed()
-		data["total_points"] = (
-			frappe.db.get_value(
-				"CTF Candidate Stage", {"parent": current_ctf_candidate(), "correct": 1}, "sum(points)"
-			)
-			or 0
-		)
+		data["total_points"] = total_points[0].total_points or 0 if total_points else 0
 	return data
 
 
@@ -103,7 +103,7 @@ You will find a unique link somewhere in the page to register to this contest.
 	return stages
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["POST"],allow_guest=True)
 def submit_flag(stage: str, flag: str):
 	ctf_status = get_ctf_status()
 	if ctf_status != "Started":
